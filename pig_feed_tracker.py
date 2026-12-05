@@ -4,7 +4,8 @@ Enter pounds of corn and grass for each feeding. The program shows the
 percentage of corn and grass for that feeding and for all feedings so far.
 Each feeding is saved with today's date to feedings.csv, so the history
 is kept between runs. The monthly report adds up the feedings for each
-month and shows that month's corn and grass percentages.
+month and shows that month's corn and grass percentages, and how far
+the corn share is from the target (70% corn by default).
 """
 
 import csv
@@ -13,6 +14,9 @@ from datetime import date
 
 CSV_FILE = "feedings.csv"
 FIELDS = ["date", "corn_lbs", "grass_lbs", "corn_pct", "grass_pct"]
+
+TARGET_CORN_PCT = 70.0  # goal: 70% corn, 30% grass
+TOLERANCE_PCT = 5.0     # within this many points of the target counts as on target
 
 
 def get_pounds(prompt):
@@ -70,6 +74,18 @@ def save_feeding(corn, grass):
         })
 
 
+def target_status(corn_pct):
+    """Describe how a corn percentage compares with the target."""
+    diff = corn_pct - TARGET_CORN_PCT
+    if abs(diff) <= TOLERANCE_PCT:
+        label = "on target"
+    elif diff < 0:
+        label = "too little corn"
+    else:
+        label = "too much corn"
+    return f"{diff:+.1f} pts, {label}"
+
+
 def monthly_report():
     """Print corn/grass totals and percentages for each month in the CSV."""
     if not os.path.exists(CSV_FILE):
@@ -90,13 +106,15 @@ def monthly_report():
         return
 
     print("\nMonthly report")
+    print(f"Target: {TARGET_CORN_PCT:.0f}% corn, {100 - TARGET_CORN_PCT:.0f}% grass "
+          f"(on target = within {TOLERANCE_PCT:.0f} points)")
     print(f"  {'Month':<10}{'Feedings':>9}{'Corn lbs':>11}{'Grass lbs':>11}"
-          f"{'Corn %':>9}{'Grass %':>9}")
+          f"{'Corn %':>9}{'Grass %':>9}   vs target")
     for month in sorted(months):
         corn, grass, count = months[month]
         corn_pct, grass_pct = percentages(corn, grass)
         print(f"  {month:<10}{count:>9}{corn:>11.1f}{grass:>11.1f}"
-              f"{corn_pct:>8.1f}%{grass_pct:>8.1f}%")
+              f"{corn_pct:>8.1f}%{grass_pct:>8.1f}%   {target_status(corn_pct)}")
     print()
 
 
@@ -133,7 +151,8 @@ def record_feedings():
 
     print("\nDiet summary (all saved feedings)")
     print(f"  Total corn:  {total_corn:.1f} lbs ({all_corn_pct:.1f}%)")
-    print(f"  Total grass: {total_grass:.1f} lbs ({all_grass_pct:.1f}%)\n")
+    print(f"  Total grass: {total_grass:.1f} lbs ({all_grass_pct:.1f}%)")
+    print(f"  Vs {TARGET_CORN_PCT:.0f}% corn target: {target_status(all_corn_pct)}\n")
 
 
 def main():
