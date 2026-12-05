@@ -2,7 +2,16 @@
 
 Enter pounds of corn and grass for each feeding. The program shows the
 percentage of corn and grass for that feeding and for all feedings so far.
+Each feeding is saved with today's date to feedings.csv, so the history
+is kept between runs.
 """
+
+import csv
+import os
+from datetime import date
+
+CSV_FILE = "feedings.csv"
+FIELDS = ["date", "corn_lbs", "grass_lbs", "corn_pct", "grass_pct"]
 
 
 def get_pounds(prompt):
@@ -28,20 +37,55 @@ def percentages(corn, grass):
     return corn / total * 100, grass / total * 100
 
 
-def main():
-    print("Pig Feed Tracker")
-    print("Enter pounds of corn and grass for each feeding.\n")
-
+def load_totals():
+    """Read the CSV and return (total corn, total grass, number of feedings)."""
     total_corn = 0.0
     total_grass = 0.0
-    feeding = 0
+    count = 0
+    if not os.path.exists(CSV_FILE):
+        return total_corn, total_grass, count
+    with open(CSV_FILE, newline="") as f:
+        for row in csv.DictReader(f):
+            total_corn += float(row["corn_lbs"])
+            total_grass += float(row["grass_lbs"])
+            count += 1
+    return total_corn, total_grass, count
+
+
+def save_feeding(corn, grass):
+    """Append one feeding, with today's date, to the CSV file."""
+    is_new = not os.path.exists(CSV_FILE)
+    corn_pct, grass_pct = percentages(corn, grass)
+    with open(CSV_FILE, "a", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=FIELDS)
+        if is_new:
+            writer.writeheader()
+        writer.writerow({
+            "date": date.today().isoformat(),
+            "corn_lbs": f"{corn:.2f}",
+            "grass_lbs": f"{grass:.2f}",
+            "corn_pct": f"{corn_pct:.1f}",
+            "grass_pct": f"{grass_pct:.1f}",
+        })
+
+
+def main():
+    print("Pig Feed Tracker")
+    print(f"Feedings are saved to {CSV_FILE}.\n")
+
+    total_corn, total_grass, feeding = load_totals()
+    if feeding:
+        corn_pct, grass_pct = percentages(total_corn, total_grass)
+        print(f"Found {feeding} earlier feeding(s): "
+              f"{corn_pct:.1f}% corn, {grass_pct:.1f}% grass so far.\n")
 
     while True:
         feeding += 1
-        print(f"Feeding #{feeding}")
+        print(f"Feeding #{feeding} ({date.today().isoformat()})")
         corn = get_pounds("  Pounds of corn:  ")
         grass = get_pounds("  Pounds of grass: ")
 
+        save_feeding(corn, grass)
         total_corn += corn
         total_grass += grass
 
@@ -58,7 +102,7 @@ def main():
             break
         print()
 
-    print("\nFinal diet summary")
+    print("\nFinal diet summary (all saved feedings)")
     print(f"  Total corn:  {total_corn:.1f} lbs ({all_corn_pct:.1f}%)")
     print(f"  Total grass: {total_grass:.1f} lbs ({all_grass_pct:.1f}%)")
 
