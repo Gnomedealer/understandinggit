@@ -7,5 +7,7 @@ total = corn + grass
 if total == 0:
     print("Enter more than 0 pounds in total.")
 else:
-    print(f"Corn:  {corn / total * 100:.1f}%")
+    corn_pct = corn / total * 100
+    print(f"Corn:  {corn_pct:.1f}%")
     print(f"Grass: {grass / total * 100:.1f}%")
+    print(f"Target is 70% corn: {corn_pct - 70:+.1f} points")
