@@ -3,7 +3,8 @@
 Enter pounds of corn and grass for each feeding. The program shows the
 percentage of corn and grass for that feeding and for all feedings so far.
 Each feeding is saved with today's date to feedings.csv, so the history
-is kept between runs.
+is kept between runs. The monthly report adds up the feedings for each
+month and shows that month's corn and grass percentages.
 """
 
 import csv
@@ -69,10 +70,38 @@ def save_feeding(corn, grass):
         })
 
 
-def main():
-    print("Pig Feed Tracker")
-    print(f"Feedings are saved to {CSV_FILE}.\n")
+def monthly_report():
+    """Print corn/grass totals and percentages for each month in the CSV."""
+    if not os.path.exists(CSV_FILE):
+        print("No feedings saved yet.\n")
+        return
 
+    months = {}  # "YYYY-MM" -> [corn lbs, grass lbs, number of feedings]
+    with open(CSV_FILE, newline="") as f:
+        for row in csv.DictReader(f):
+            month = row["date"][:7]
+            totals = months.setdefault(month, [0.0, 0.0, 0])
+            totals[0] += float(row["corn_lbs"])
+            totals[1] += float(row["grass_lbs"])
+            totals[2] += 1
+
+    if not months:
+        print("No feedings saved yet.\n")
+        return
+
+    print("\nMonthly report")
+    print(f"  {'Month':<10}{'Feedings':>9}{'Corn lbs':>11}{'Grass lbs':>11}"
+          f"{'Corn %':>9}{'Grass %':>9}")
+    for month in sorted(months):
+        corn, grass, count = months[month]
+        corn_pct, grass_pct = percentages(corn, grass)
+        print(f"  {month:<10}{count:>9}{corn:>11.1f}{grass:>11.1f}"
+              f"{corn_pct:>8.1f}%{grass_pct:>8.1f}%")
+    print()
+
+
+def record_feedings():
+    """Ask for feedings, save each one, and show running percentages."""
     total_corn, total_grass, feeding = load_totals()
     if feeding:
         corn_pct, grass_pct = percentages(total_corn, total_grass)
@@ -102,9 +131,29 @@ def main():
             break
         print()
 
-    print("\nFinal diet summary (all saved feedings)")
+    print("\nDiet summary (all saved feedings)")
     print(f"  Total corn:  {total_corn:.1f} lbs ({all_corn_pct:.1f}%)")
-    print(f"  Total grass: {total_grass:.1f} lbs ({all_grass_pct:.1f}%)")
+    print(f"  Total grass: {total_grass:.1f} lbs ({all_grass_pct:.1f}%)\n")
+
+
+def main():
+    print("Pig Feed Tracker")
+    print(f"Feedings are saved to {CSV_FILE}.\n")
+
+    while True:
+        print("1) Record feedings")
+        print("2) Monthly report")
+        print("3) Quit")
+        choice = input("Choose 1, 2 or 3: ").strip()
+        print()
+        if choice == "1":
+            record_feedings()
+        elif choice == "2":
+            monthly_report()
+        elif choice == "3":
+            break
+        else:
+            print("Please choose 1, 2 or 3.\n")
 
 
 if __name__ == "__main__":
