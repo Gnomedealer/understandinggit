@@ -1,6 +1,9 @@
 """Pig feed calculator: enter pounds of corn and grass, get the diet percentages."""
 
-TARGET = 70  # target % corn
+# Target ratio of corn to grass: 7 parts corn to 3 parts grass (70% / 30%).
+TARGET_CORN = 7
+TARGET_GRASS = 3
+TARGET = TARGET_CORN / (TARGET_CORN + TARGET_GRASS) * 100  # target % corn
 
 
 def status(corn_pct):
@@ -25,4 +28,8 @@ else:
     corn_pct = corn / total * 100
     print(f"Corn:  {corn_pct:.1f}%")
     print(f"Grass: {grass / total * 100:.1f}%")
-    print(f"Target is {TARGET}% corn: {status(corn_pct)}")
+    if grass > 0:
+        print(f"Ratio: {corn / grass:.2f} lbs corn per 1 lb grass "
+              f"(target {TARGET_CORN / TARGET_GRASS:.2f})")
+    print(f"Target is {TARGET_CORN}:{TARGET_GRASS} corn to grass "
+          f"({TARGET:.0f}% corn): {status(corn_pct)}")
